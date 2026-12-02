@@ -1,0 +1,782 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated JAHUTA user profile with cultural role, bio, favorites, followed artists/groups, and event RSVPs.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name (1 to 60 characters)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["AUDIENCE", "PERFORMER", "MUSICIAN", "ORGANIZER"],
+          "description": "User cultural role within JAHUTA."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short cultural bio (0 to 240 characters)."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional Google profile photo URL (omitted when absent)."
+        },
+        "favoriteSongIds": {
+          "type": "array",
+          "description": "List of favorited Jahuta song IDs (max 200)."
+        },
+        "favoriteDramaIds": {
+          "type": "array",
+          "description": "List of favorited Jahuta drama performance IDs (max 200)."
+        },
+        "followedArtistIds": {
+          "type": "array",
+          "description": "List of followed artist IDs (max 200)."
+        },
+        "followedGroupIds": {
+          "type": "array",
+          "description": "List of followed drama group IDs (max 200)."
+        },
+        "interestedEventIds": {
+          "type": "array",
+          "description": "List of event IDs the user plans to attend (max 200)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "role",
+        "bio",
+        "favoriteSongIds",
+        "favoriteDramaIds",
+        "followedArtistIds",
+        "followedGroupIds",
+        "interestedEventIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Community post shared by an authenticated JAHUTA member.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "Author Firebase UID."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Author display name (1 to 60 characters)."
+        },
+        "authorRole": {
+          "type": "string",
+          "enum": ["AUDIENCE", "PERFORMER", "MUSICIAN", "ORGANIZER"],
+          "description": "Author cultural role."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["PERFORMANCE", "MUSIC", "EVENT", "HERITAGE"],
+          "description": "Community post topic category."
+        },
+        "content": {
+          "type": "string",
+          "description": "Post body text (1 to 500 characters)."
+        },
+        "relatedTag": {
+          "type": "string",
+          "description": "Optional tagged artist, drama group, or district (0 to 80 chars)."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLIC"],
+          "description": "Visibility scope for community queries."
+        },
+        "likedByUids": {
+          "type": "array",
+          "description": "UIDs of users who liked this post (max 500)."
+        },
+        "likeCount": {
+          "type": "integer",
+          "description": "Count matching likedByUids size."
+        },
+        "commentCount": {
+          "type": "integer",
+          "description": "Total comments on this post."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorRole",
+        "category",
+        "content",
+        "visibility",
+        "likedByUids",
+        "likeCount",
+        "commentCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Comment on a community post.",
+      "type": "object",
+      "properties": {
+        "postId": {
+          "type": "string",
+          "description": "Parent community post ID."
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Comment author UID."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Comment author display name (1 to 60 characters)."
+        },
+        "text": {
+          "type": "string",
+          "description": "Comment text (1 to 300 characters)."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLIC"],
+          "description": "Visibility scope matching parent feed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "postId",
+        "authorId",
+        "authorName",
+        "text",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "DramaGroupListing": {
+      "title": "DramaGroupListing",
+      "description": "Public drama group profile created by an authenticated director/organizer.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Creator Firebase UID."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLIC"],
+          "description": "Public directory visibility."
+        },
+        "groupName": {
+          "type": "string",
+          "description": "Name of the drama group (1 to 100 chars)."
+        },
+        "province": {
+          "type": "string",
+          "description": "Province or district of the troupe (1 to 80 chars)."
+        },
+        "bannerPhoto": {
+          "type": "string",
+          "description": "Optional group banner photo URL or compressed data URI."
+        },
+        "description": {
+          "type": "string",
+          "description": "Group description (0 to 600 chars)."
+        },
+        "artistCount": {
+          "type": "integer",
+          "description": "Number of artists in the troupe (1 to 500)."
+        },
+        "directorName": {
+          "type": "string",
+          "description": "Director name (1 to 80 chars)."
+        },
+        "directorPhone": {
+          "type": "string",
+          "description": "Director contact phone number (0 to 30 chars)."
+        },
+        "directorPhoto": {
+          "type": "string",
+          "description": "Optional director portrait URL or compressed data URI."
+        },
+        "bookingContactName": {
+          "type": "string",
+          "description": "Show booking coordinator name (0 to 80 chars)."
+        },
+        "bookingContactPhone": {
+          "type": "string",
+          "description": "Show booking phone number (0 to 30 chars)."
+        },
+        "pastPerformances": {
+          "type": "array",
+          "description": "List of past complete performance series (max 30)."
+        },
+        "upcomingLocations": {
+          "type": "array",
+          "description": "List of upcoming show locations (max 30)."
+        },
+        "whatsappLink": {
+          "type": "string",
+          "description": "Optional WhatsApp link or number."
+        },
+        "youtubeLink": {
+          "type": "string",
+          "description": "Optional YouTube channel URL."
+        },
+        "tiktokLink": {
+          "type": "string",
+          "description": "Optional TikTok profile URL."
+        },
+        "facebookLink": {
+          "type": "string",
+          "description": "Optional Facebook page URL."
+        },
+        "nextShowTown": {
+          "type": "string",
+          "description": "Scheduled next show town (optional, 0 to 80 chars)."
+        },
+        "nextShowVillage": {
+          "type": "string",
+          "description": "Scheduled next show village (optional, 0 to 80 chars)."
+        },
+        "nextShowDate": {
+          "type": "string",
+          "description": "Scheduled next show ISO date yyyy-MM-dd (optional, 0 to 20 chars)."
+        },
+        "nextShowTime": {
+          "type": "string",
+          "description": "Scheduled next show time string (optional, 0 to 40 chars)."
+        },
+        "nextShowUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the next show was scheduled or updated."
+        },
+        "ratingTotal": {
+          "type": "integer",
+          "description": "Sum of user star ratings (optional for legacy docs)."
+        },
+        "ratingCount": {
+          "type": "integer",
+          "description": "Total number of user ratings (optional for legacy docs)."
+        },
+        "ratingAverage": {
+          "type": "number",
+          "description": "Computed average rating 0.0 to 5.0 (optional for legacy docs)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "ownerId",
+        "visibility",
+        "groupName",
+        "province",
+        "description",
+        "artistCount",
+        "directorName",
+        "directorPhone",
+        "bookingContactName",
+        "bookingContactPhone",
+        "pastPerformances",
+        "upcomingLocations",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GroupArtistMember": {
+      "title": "GroupArtistMember",
+      "description": "Featured troupe artist (dialogue artist, comedian, singer, musician, karanam) with portrait and role.",
+      "type": "object",
+      "properties": {
+        "groupId": {
+          "type": "string",
+          "description": "Parent drama group ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Denormalized group owner UID."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLIC"],
+          "description": "Public directory visibility."
+        },
+        "name": {
+          "type": "string",
+          "description": "Artist full name (1 to 80 chars)."
+        },
+        "roleCategory": {
+          "type": "string",
+          "enum": ["DIALOGUE", "COMEDY", "SINGER", "MUSICIAN", "KARANAM", "FEMALE_ARTIST", "OTHER"],
+          "description": "Category of the troupe artist."
+        },
+        "roleTitle": {
+          "type": "string",
+          "description": "Custom or localized role label (1 to 60 chars)."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional portrait URL or compressed data URI."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "groupId",
+        "ownerId",
+        "visibility",
+        "name",
+        "roleCategory",
+        "roleTitle",
+        "createdAt"
+      ]
+    },
+    "GroupMediaItem": {
+      "title": "GroupMediaItem",
+      "description": "Video link, HD show poster (JPG/PNG), or MP3 drama song belonging to a drama group.",
+      "type": "object",
+      "properties": {
+        "groupId": {
+          "type": "string",
+          "description": "Parent drama group ID."
+        },
+        "groupName": {
+          "type": "string",
+          "description": "Optional denormalized drama group name for Home showcase."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Denormalized group owner UID."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLIC"],
+          "description": "Public directory visibility."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["SARASWATHI_POOJA", "DRAMA_SONGS", "DRAMA_SCENES", "PHOTOS", "POSTERS", "MP3_AUDIO"],
+          "description": "Cultural media category."
+        },
+        "title": {
+          "type": "string",
+          "description": "Poster, MP3, or video title (1 to 100 chars)."
+        },
+        "mediaUrl": {
+          "type": "string",
+          "description": "YouTube/Facebook link, image URL/data URI, or chunked MP3 reference."
+        },
+        "sourcePlatform": {
+          "type": "string",
+          "enum": ["YOUTUBE", "FACEBOOK", "TIKTOK", "IMAGE", "MP3", "WEB"],
+          "description": "Detected or chosen media source platform."
+        },
+        "chunkCount": {
+          "type": "integer",
+          "description": "Number of Base64 chunks stored for MP3 audio (0 when inline/URL)."
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "Optional MIME type such as image/jpeg, image/png, audio/mpeg."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "groupId",
+        "ownerId",
+        "visibility",
+        "category",
+        "title",
+        "mediaUrl",
+        "sourcePlatform",
+        "createdAt"
+      ]
+    },
+    "MediaChunk": {
+      "title": "MediaChunk",
+      "description": "Chunked Base64 segment for original-quality MP3 audio or <=20s video.",
+      "type": "object",
+      "properties": {
+        "parentId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC"] },
+        "chunkIndex": { "type": "integer" },
+        "dataChunk": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["parentId", "ownerId", "visibility", "chunkIndex", "dataChunk", "createdAt"]
+    },
+    "EntityReview": {
+      "title": "EntityReview",
+      "description": "Star rating (1-5) and optional comment for a drama group, artist, or sound provider.",
+      "type": "object",
+      "properties": {
+        "targetType": {
+          "type": "string",
+          "enum": ["DRAMA_GROUP", "ARTIST", "SOUND_PROVIDER"]
+        },
+        "targetId": {
+          "type": "string"
+        },
+        "authorId": {
+          "type": "string"
+        },
+        "authorName": {
+          "type": "string"
+        },
+        "rating": {
+          "type": "integer",
+          "description": "1 to 5 stars."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Optional review comment (0 to 300 chars)."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLIC"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["targetType", "targetId", "authorId", "authorName", "rating", "comment", "visibility", "createdAt", "updatedAt"]
+    },
+    "CloudArtistListing": {
+      "title": "CloudArtistListing",
+      "description": "Self-registered Sri Lankan traditional Jahuta artist profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC"] },
+        "name": { "type": "string" },
+        "artistType": {
+          "type": "string",
+          "enum": ["SINGER", "MUSICIAN", "PERFORMER", "DIALOGUE", "COMEDY", "KARANAM", "FEMALE_ARTIST", "DIRECTOR"]
+        },
+        "roleTitle": { "type": "string" },
+        "district": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "bio": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "whatsappLink": { "type": "string" },
+        "youtubeLink": { "type": "string" },
+        "tiktokLink": { "type": "string" },
+        "facebookLink": { "type": "string" },
+        "ratingTotal": { "type": "integer" },
+        "ratingCount": { "type": "integer" },
+        "ratingAverage": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "visibility", "name", "artistType", "roleTitle",
+        "district", "contactPhone", "bio", "ratingTotal", "ratingCount", "ratingAverage",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ArtistMediaItem": {
+      "title": "ArtistMediaItem",
+      "description": "Social media video or photo link item with preview belonging to an artist.",
+      "type": "object",
+      "properties": {
+        "artistId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC"] },
+        "mediaType": { "type": "string", "enum": ["VIDEO", "PHOTO"] },
+        "title": { "type": "string" },
+        "mediaUrl": { "type": "string" },
+        "sourcePlatform": { "type": "string", "enum": ["YOUTUBE", "FACEBOOK", "TIKTOK", "IMAGE", "MP3", "WEB"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["artistId", "ownerId", "visibility", "mediaType", "title", "mediaUrl", "sourcePlatform", "createdAt"]
+    },
+    "SoundProviderListing": {
+      "title": "SoundProviderListing",
+      "description": "Sound service provider profile with equipment inventory, transport & daily rates, and contact number.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC"] },
+        "companyName": { "type": "string" },
+        "province": { "type": "string" },
+        "bannerPhoto": { "type": "string" },
+        "equipmentTypes": { "type": "array" },
+        "equipmentDetails": { "type": "string" },
+        "transportFee": { "type": "string" },
+        "dailyRate": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "whatsappLink": { "type": "string" },
+        "youtubeLink": { "type": "string" },
+        "tiktokLink": { "type": "string" },
+        "facebookLink": { "type": "string" },
+        "ratingTotal": { "type": "integer" },
+        "ratingCount": { "type": "integer" },
+        "ratingAverage": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "visibility", "companyName", "province", "equipmentTypes",
+        "equipmentDetails", "transportFee", "dailyRate", "contactPhone",
+        "ratingTotal", "ratingCount", "ratingAverage", "createdAt", "updatedAt"
+      ]
+    },
+    "SoundEquipmentPhoto": {
+      "title": "SoundEquipmentPhoto",
+      "description": "Equipment photo uploaded for a sound service provider.",
+      "type": "object",
+      "properties": {
+        "providerId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC"] },
+        "title": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["providerId", "ownerId", "visibility", "title", "photoUrl", "createdAt"]
+    },
+    "ShowcaseMediaItem": {
+      "title": "ShowcaseMediaItem",
+      "description": "Community HD photo or <=30s video with title, <=30-char description, likes, comments, and uploader profile/group attribution.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorPhotoUrl": { "type": "string" },
+        "authorGroupName": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC"] },
+        "mediaType": { "type": "string", "enum": ["HD_PHOTO", "VIDEO_20S"] },
+        "title": { "type": "string" },
+        "description": { "type": "string", "description": "Short caption (0 to 30 characters)." },
+        "durationSeconds": { "type": "integer", "description": "0 to 30 seconds." },
+        "previewData": { "type": "string", "description": "HD JPEG data URI or video first-frame thumbnail." },
+        "chunkCount": { "type": "integer" },
+        "mimeType": { "type": "string" },
+        "localFileSizeBytes": { "type": "integer" },
+        "likedByUids": { "type": "array" },
+        "likeCount": { "type": "integer" },
+        "commentCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorId", "authorName", "visibility", "mediaType",
+        "title", "description", "durationSeconds", "previewData",
+        "chunkCount", "mimeType", "createdAt"
+      ]
+    },
+    "ShowcaseMediaComment": {
+      "title": "ShowcaseMediaComment",
+      "description": "Comment on a community photo or video in mediaShowcase.",
+      "type": "object",
+      "properties": {
+        "mediaId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "text": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mediaId", "authorId", "authorName", "text", "visibility", "createdAt"]
+    },
+    "PublicUserSummary": {
+      "title": "PublicUserSummary",
+      "description": "Public discovery card for registered JAHUTA accounts and artists enabling online chat.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["AUDIENCE", "PERFORMER", "MUSICIAN", "ORGANIZER"] },
+        "photoUrl": { "type": "string" },
+        "groupName": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "role", "visibility", "createdAt", "updatedAt"]
+    },
+    "ChatConversation": {
+      "title": "ChatConversation",
+      "description": "Private 1-on-1 direct chat thread between two registered JAHUTA users or artists.",
+      "type": "object",
+      "properties": {
+        "participantIds": { "type": "array" },
+        "participant1Id": { "type": "string" },
+        "participant1Name": { "type": "string" },
+        "participant1Photo": { "type": "string" },
+        "participant1Group": { "type": "string" },
+        "participant2Id": { "type": "string" },
+        "participant2Name": { "type": "string" },
+        "participant2Photo": { "type": "string" },
+        "participant2Group": { "type": "string" },
+        "lastMessage": { "type": "string" },
+        "lastSenderId": { "type": "string" },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "participantIds", "participant1Id", "participant1Name",
+        "participant2Id", "participant2Name", "lastMessage",
+        "lastSenderId", "lastMessageAt", "createdAt", "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Direct chat message inside a 1-on-1 conversation.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "participantIds": { "type": "array" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chatId", "participantIds", "senderId", "senderName", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user JAHUTA profile, favorites, follows, and event RSVPs."
+    },
+    "/communityPosts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Shared cultural community feed posts."
+    },
+    "/communityPosts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostComment" },
+      "description": "Comments belonging to a community post."
+    },
+    "/dramaGroups/{groupId}": {
+      "schema": { "$ref": "#/entities/DramaGroupListing" },
+      "description": "User-created Sri Lankan Jahuta drama group directory pages."
+    },
+    "/dramaGroups/{groupId}/artists/{artistId}": {
+      "schema": { "$ref": "#/entities/GroupArtistMember" },
+      "description": "Artists (dialogue, comedy, vocal, percussion, acrobatic) belonging to a drama group."
+    },
+    "/dramaGroups/{groupId}/mediaItems/{mediaId}": {
+      "schema": { "$ref": "#/entities/GroupMediaItem" },
+      "description": "Categorized YouTube/Facebook videos, posters, and MP3 drama songs belonging to a drama group."
+    },
+    "/dramaGroups/{groupId}/mediaItems/{mediaId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/MediaChunk" },
+      "description": "Base64 chunks for group MP3 audio files."
+    },
+    "/dramaGroups/{groupId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/EntityReview" },
+      "description": "Ratings and reviews submitted for a drama group."
+    },
+    "/dramaGroupFeed/{mediaId}": {
+      "schema": { "$ref": "#/entities/GroupMediaItem" },
+      "description": "Flat public mirror of drama group posters, MP3 songs, and videos for the Home screen showcase."
+    },
+    "/artists/{artistId}": {
+      "schema": { "$ref": "#/entities/CloudArtistListing" },
+      "description": "Self-registered Sri Lankan traditional Jahuta artist profiles."
+    },
+    "/artists/{artistId}/mediaItems/{mediaId}": {
+      "schema": { "$ref": "#/entities/ArtistMediaItem" },
+      "description": "Social media video and photo links belonging to an artist."
+    },
+    "/artists/{artistId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/EntityReview" },
+      "description": "Ratings and reviews submitted for an artist."
+    },
+    "/catalogReviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/EntityReview" },
+      "description": "Ratings and reviews for curated sample drama groups and sample artists."
+    },
+    "/soundProviders/{providerId}": {
+      "schema": { "$ref": "#/entities/SoundProviderListing" },
+      "description": "Sound service providers with equipment details, pricing, and contact phone."
+    },
+    "/soundProviders/{providerId}/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/SoundEquipmentPhoto" },
+      "description": "Equipment photos for a sound service provider."
+    },
+    "/soundProviders/{providerId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/EntityReview" },
+      "description": "Ratings and reviews for a sound service provider."
+    },
+    "/mediaShowcase/{itemId}": {
+      "schema": { "$ref": "#/entities/ShowcaseMediaItem" },
+      "description": "Community HD photos and <=30s videos uploaded by signed-in users."
+    },
+    "/mediaShowcase/{itemId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/MediaChunk" },
+      "description": "Base64 video chunks for <=30-second videos."
+    },
+    "/mediaShowcase/{itemId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/ShowcaseMediaComment" },
+      "description": "Comments belonging to a showcase photo or video."
+    },
+    "/publicUsers/{userId}": {
+      "schema": { "$ref": "#/entities/PublicUserSummary" },
+      "description": "Public directory summary for signed-in JAHUTA users and artists."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatConversation" },
+      "description": "1-on-1 direct conversations between JAHUTA users and artists."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to a 1-on-1 chat conversation."
+    }
+  }
+}

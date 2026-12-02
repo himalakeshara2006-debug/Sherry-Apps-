@@ -1,0 +1,1308 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidRole(role) {
+      return role in ['AUDIENCE', 'PERFORMER', 'MUSICIAN', 'ORGANIZER'];
+    }
+
+    function isValidCategory(category) {
+      return category in ['PERFORMANCE', 'MUSIC', 'EVENT', 'HERITAGE'];
+    }
+
+    function isValidArtistMemberCategory(cat) {
+      return cat in ['DIALOGUE', 'COMEDY', 'SINGER', 'MUSICIAN', 'KARANAM', 'FEMALE_ARTIST', 'OTHER'];
+    }
+
+    function isValidMediaCategory(cat) {
+      return cat in ['SARASWATHI_POOJA', 'DRAMA_SONGS', 'DRAMA_SCENES', 'PHOTOS', 'POSTERS', 'MP3_AUDIO'];
+    }
+
+    function isValidMediaPlatform(platform) {
+      return platform in ['YOUTUBE', 'FACEBOOK', 'TIKTOK', 'IMAGE', 'MP3', 'WEB'];
+    }
+
+    function isValidCloudArtistType(t) {
+      return t in ['SINGER', 'MUSICIAN', 'PERFORMER', 'DIALOGUE', 'COMEDY', 'KARANAM', 'FEMALE_ARTIST', 'DIRECTOR'];
+    }
+
+    function isValidArtistMediaType(t) {
+      return t in ['VIDEO', 'PHOTO'];
+    }
+
+    function isValidReviewTargetType(t) {
+      return t in ['DRAMA_GROUP', 'ARTIST', 'SOUND_PROVIDER'];
+    }
+
+    function isValidShowcaseMediaType(t) {
+      return t in ['HD_PHOTO', 'VIDEO_20S'];
+    }
+
+    function isBoundedIdList(listVal, maxLen) {
+      return listVal is list &&
+             listVal.size() <= maxLen &&
+             (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 60 &&
+             isValidRole(data.role) &&
+             data.bio is string &&
+             data.bio.size() <= 240 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             isBoundedIdList(data.favoriteSongIds, 200) &&
+             isBoundedIdList(data.favoriteDramaIds, 200) &&
+             isBoundedIdList(data.followedArtistIds, 200) &&
+             isBoundedIdList(data.followedGroupIds, 200) &&
+             isBoundedIdList(data.interestedEventIds, 200) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidCommunityPost(data) {
+      return data.authorId is string &&
+             data.authorId.size() >= 1 &&
+             data.authorId.size() <= 128 &&
+             data.authorName is string &&
+             data.authorName.size() >= 1 &&
+             data.authorName.size() <= 60 &&
+             isValidRole(data.authorRole) &&
+             isValidCategory(data.category) &&
+             data.content is string &&
+             data.content.size() >= 1 &&
+             data.content.size() <= 500 &&
+             (!('relatedTag' in data) || (data.relatedTag is string && data.relatedTag.size() <= 80)) &&
+             data.visibility == 'PUBLIC' &&
+             isBoundedIdList(data.likedByUids, 500) &&
+             data.likeCount is int &&
+             data.likeCount >= 0 &&
+             data.likeCount == data.likedByUids.size() &&
+             data.commentCount is int &&
+             data.commentCount >= 0 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidPostComment(data) {
+      return data.postId is string &&
+             isValidId(data.postId) &&
+             data.authorId is string &&
+             data.authorId.size() >= 1 &&
+             data.authorId.size() <= 128 &&
+             data.authorName is string &&
+             data.authorName.size() >= 1 &&
+             data.authorName.size() <= 60 &&
+             data.text is string &&
+             data.text.size() >= 1 &&
+             data.text.size() <= 300 &&
+             data.visibility == 'PUBLIC' &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidDramaGroup(data) {
+      return data.ownerId is string &&
+             data.ownerId.size() >= 1 &&
+             data.ownerId.size() <= 128 &&
+             data.visibility == 'PUBLIC' &&
+             data.groupName is string &&
+             data.groupName.size() >= 1 &&
+             data.groupName.size() <= 100 &&
+             data.province is string &&
+             data.province.size() >= 1 &&
+             data.province.size() <= 80 &&
+             data.description is string &&
+             data.description.size() <= 600 &&
+             data.artistCount is int &&
+             data.artistCount >= 1 &&
+             data.artistCount <= 500 &&
+             data.directorName is string &&
+             data.directorName.size() >= 1 &&
+             data.directorName.size() <= 80 &&
+             data.directorPhone is string &&
+             data.directorPhone.size() <= 30 &&
+             data.bookingContactName is string &&
+             data.bookingContactName.size() <= 80 &&
+             data.bookingContactPhone is string &&
+             data.bookingContactPhone.size() <= 30 &&
+             isBoundedIdList(data.pastPerformances, 30) &&
+             isBoundedIdList(data.upcomingLocations, 30) &&
+             (!('bannerPhoto' in data) || (data.bannerPhoto is string && data.bannerPhoto.size() <= 750000)) &&
+             (!('directorPhoto' in data) || (data.directorPhoto is string && data.directorPhoto.size() <= 200000)) &&
+             (!('whatsappLink' in data) || (data.whatsappLink is string && data.whatsappLink.size() <= 300)) &&
+             (!('youtubeLink' in data) || (data.youtubeLink is string && data.youtubeLink.size() <= 300)) &&
+             (!('tiktokLink' in data) || (data.tiktokLink is string && data.tiktokLink.size() <= 300)) &&
+             (!('facebookLink' in data) || (data.facebookLink is string && data.facebookLink.size() <= 300)) &&
+             (!('nextShowTown' in data) || (data.nextShowTown is string && data.nextShowTown.size() <= 80)) &&
+             (!('nextShowVillage' in data) || (data.nextShowVillage is string && data.nextShowVillage.size() <= 80)) &&
+             (!('nextShowDate' in data) || (data.nextShowDate is string && data.nextShowDate.size() <= 20)) &&
+             (!('nextShowTime' in data) || (data.nextShowTime is string && data.nextShowTime.size() <= 40)) &&
+             (!('nextShowUpdatedAt' in data) || data.nextShowUpdatedAt is timestamp) &&
+             (!('ratingTotal' in data) || (data.ratingTotal is int && data.ratingTotal >= 0)) &&
+             (!('ratingCount' in data) || (data.ratingCount is int && data.ratingCount >= 0)) &&
+             (!('ratingAverage' in data) || (data.ratingAverage is number && data.ratingAverage >= 0 && data.ratingAverage <= 5)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidGroupArtist(data) {
+      return data.groupId is string &&
+             isValidId(data.groupId) &&
+             data.ownerId is string &&
+             data.ownerId.size() >= 1 &&
+             data.ownerId.size() <= 128 &&
+             data.visibility == 'PUBLIC' &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 80 &&
+             isValidArtistMemberCategory(data.roleCategory) &&
+             data.roleTitle is string &&
+             data.roleTitle.size() >= 1 &&
+             data.roleTitle.size() <= 60 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 180000)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidGroupMedia(data) {
+      return data.groupId is string &&
+             isValidId(data.groupId) &&
+             (!('groupName' in data) || (data.groupName is string && data.groupName.size() <= 100)) &&
+             data.ownerId is string &&
+             data.ownerId.size() >= 1 &&
+             data.ownerId.size() <= 128 &&
+             data.visibility == 'PUBLIC' &&
+             isValidMediaCategory(data.category) &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 100 &&
+             data.mediaUrl is string &&
+             data.mediaUrl.size() >= 1 &&
+             data.mediaUrl.size() <= 750000 &&
+             isValidMediaPlatform(data.sourcePlatform) &&
+             (!('chunkCount' in data) || (data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 25)) &&
+             (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 80)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidCloudArtist(data) {
+      return data.ownerId is string &&
+             data.ownerId.size() >= 1 &&
+             data.ownerId.size() <= 128 &&
+             data.visibility == 'PUBLIC' &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 80 &&
+             isValidCloudArtistType(data.artistType) &&
+             data.roleTitle is string &&
+             data.roleTitle.size() >= 1 &&
+             data.roleTitle.size() <= 60 &&
+             data.district is string &&
+             data.district.size() >= 1 &&
+             data.district.size() <= 80 &&
+             data.contactPhone is string &&
+             data.contactPhone.size() <= 30 &&
+             data.bio is string &&
+             data.bio.size() <= 500 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 160000)) &&
+             (!('whatsappLink' in data) || (data.whatsappLink is string && data.whatsappLink.size() <= 300)) &&
+             (!('youtubeLink' in data) || (data.youtubeLink is string && data.youtubeLink.size() <= 300)) &&
+             (!('tiktokLink' in data) || (data.tiktokLink is string && data.tiktokLink.size() <= 300)) &&
+             (!('facebookLink' in data) || (data.facebookLink is string && data.facebookLink.size() <= 300)) &&
+             data.ratingTotal is int &&
+             data.ratingTotal >= 0 &&
+             data.ratingCount is int &&
+             data.ratingCount >= 0 &&
+             data.ratingAverage is number &&
+             data.ratingAverage >= 0 &&
+             data.ratingAverage <= 5 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidArtistMedia(data) {
+      return data.artistId is string &&
+             isValidId(data.artistId) &&
+             data.ownerId is string &&
+             data.ownerId.size() >= 1 &&
+             data.ownerId.size() <= 128 &&
+             data.visibility == 'PUBLIC' &&
+             isValidArtistMediaType(data.mediaType) &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 100 &&
+             data.mediaUrl is string &&
+             data.mediaUrl.size() >= 1 &&
+             data.mediaUrl.size() <= 180000 &&
+             isValidMediaPlatform(data.sourcePlatform) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidEntityReview(data) {
+      return isValidReviewTargetType(data.targetType) &&
+             data.targetId is string &&
+             isValidId(data.targetId) &&
+             data.authorId is string &&
+             data.authorId.size() >= 1 &&
+             data.authorId.size() <= 128 &&
+             data.authorName is string &&
+             data.authorName.size() >= 1 &&
+             data.authorName.size() <= 60 &&
+             data.rating is int &&
+             data.rating >= 1 &&
+             data.rating <= 5 &&
+             data.comment is string &&
+             data.comment.size() <= 300 &&
+             data.visibility == 'PUBLIC' &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidSoundProvider(data) {
+      return data.ownerId is string &&
+             data.ownerId.size() >= 1 &&
+             data.ownerId.size() <= 128 &&
+             data.visibility == 'PUBLIC' &&
+             data.companyName is string &&
+             data.companyName.size() >= 1 &&
+             data.companyName.size() <= 100 &&
+             data.province is string &&
+             data.province.size() >= 1 &&
+             data.province.size() <= 80 &&
+             isBoundedIdList(data.equipmentTypes, 20) &&
+             data.equipmentDetails is string &&
+             data.equipmentDetails.size() <= 600 &&
+             data.transportFee is string &&
+             data.transportFee.size() <= 80 &&
+             data.dailyRate is string &&
+             data.dailyRate.size() <= 80 &&
+             data.contactPhone is string &&
+             data.contactPhone.size() <= 30 &&
+             (!('bannerPhoto' in data) || (data.bannerPhoto is string && data.bannerPhoto.size() <= 750000)) &&
+             (!('whatsappLink' in data) || (data.whatsappLink is string && data.whatsappLink.size() <= 300)) &&
+             (!('youtubeLink' in data) || (data.youtubeLink is string && data.youtubeLink.size() <= 300)) &&
+             (!('tiktokLink' in data) || (data.tiktokLink is string && data.tiktokLink.size() <= 300)) &&
+             (!('facebookLink' in data) || (data.facebookLink is string && data.facebookLink.size() <= 300)) &&
+             data.ratingTotal is int &&
+             data.ratingTotal >= 0 &&
+             data.ratingCount is int &&
+             data.ratingCount >= 0 &&
+             data.ratingAverage is number &&
+             data.ratingAverage >= 0 &&
+             data.ratingAverage <= 5 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidSoundEquipmentPhoto(data) {
+      return data.providerId is string &&
+             isValidId(data.providerId) &&
+             data.ownerId is string &&
+             data.ownerId.size() >= 1 &&
+             data.ownerId.size() <= 128 &&
+             data.visibility == 'PUBLIC' &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 100 &&
+             data.photoUrl is string &&
+             data.photoUrl.size() >= 1 &&
+             data.photoUrl.size() <= 750000 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidShowcaseMediaItem(data) {
+      return data.authorId is string &&
+             data.authorId.size() >= 1 &&
+             data.authorId.size() <= 128 &&
+             data.authorName is string &&
+             data.authorName.size() >= 1 &&
+             data.authorName.size() <= 60 &&
+             (!('authorPhotoUrl' in data) || (data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 500)) &&
+             (!('authorGroupName' in data) || (data.authorGroupName is string && data.authorGroupName.size() <= 100)) &&
+             data.visibility == 'PUBLIC' &&
+             isValidShowcaseMediaType(data.mediaType) &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 80 &&
+             data.description is string &&
+             data.description.size() <= 30 &&
+             data.durationSeconds is int &&
+             data.durationSeconds >= 0 &&
+             data.durationSeconds <= 30 &&
+             data.previewData is string &&
+             data.previewData.size() >= 1 &&
+             data.previewData.size() <= 750000 &&
+             data.chunkCount is int &&
+             data.chunkCount >= 0 &&
+             data.chunkCount <= 40 &&
+             data.mimeType is string &&
+             data.mimeType.size() >= 1 &&
+             data.mimeType.size() <= 80 &&
+             (!('localFileSizeBytes' in data) || (data.localFileSizeBytes is int && data.localFileSizeBytes >= 0)) &&
+             (!('likedByUids' in data) || isBoundedIdList(data.likedByUids, 500)) &&
+             (!('likeCount' in data) || (data.likeCount is int && data.likeCount >= 0 && ('likedByUids' in data) && data.likeCount == data.likedByUids.size())) &&
+             (!('commentCount' in data) || (data.commentCount is int && data.commentCount >= 0)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidShowcaseComment(data) {
+      return data.mediaId is string &&
+             isValidId(data.mediaId) &&
+             data.authorId is string &&
+             data.authorId.size() >= 1 &&
+             data.authorId.size() <= 128 &&
+             data.authorName is string &&
+             data.authorName.size() >= 1 &&
+             data.authorName.size() <= 60 &&
+             data.text is string &&
+             data.text.size() >= 1 &&
+             data.text.size() <= 300 &&
+             data.visibility == 'PUBLIC' &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidMediaChunk(data, expectedParentId) {
+      return data.parentId == expectedParentId &&
+             data.ownerId is string &&
+             data.ownerId.size() >= 1 &&
+             data.ownerId.size() <= 128 &&
+             data.visibility == 'PUBLIC' &&
+             data.chunkIndex is int &&
+             data.chunkIndex >= 0 &&
+             data.chunkIndex < 40 &&
+             data.dataChunk is string &&
+             data.dataChunk.size() >= 1 &&
+             data.dataChunk.size() <= 620000 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidPublicUser(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 60 &&
+             isValidRole(data.role) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             (!('groupName' in data) || (data.groupName is string && data.groupName.size() <= 100)) &&
+             data.visibility == 'PUBLIC' &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidChatConversation(data) {
+      return data.participantIds is list &&
+             data.participantIds.size() == 2 &&
+             data.participantIds[0] is string &&
+             data.participantIds[1] is string &&
+             data.participantIds[0] != data.participantIds[1] &&
+             data.participant1Id is string &&
+             data.participant1Id.size() >= 1 &&
+             data.participant1Id.size() <= 128 &&
+             data.participant1Id in data.participantIds &&
+             data.participant1Name is string &&
+             data.participant1Name.size() >= 1 &&
+             data.participant1Name.size() <= 60 &&
+             (!('participant1Photo' in data) || (data.participant1Photo is string && data.participant1Photo.size() <= 500)) &&
+             (!('participant1Group' in data) || (data.participant1Group is string && data.participant1Group.size() <= 100)) &&
+             data.participant2Id is string &&
+             data.participant2Id.size() >= 1 &&
+             data.participant2Id.size() <= 128 &&
+             data.participant2Id in data.participantIds &&
+             data.participant1Id != data.participant2Id &&
+             data.participant2Name is string &&
+             data.participant2Name.size() >= 1 &&
+             data.participant2Name.size() <= 60 &&
+             (!('participant2Photo' in data) || (data.participant2Photo is string && data.participant2Photo.size() <= 500)) &&
+             (!('participant2Group' in data) || (data.participant2Group is string && data.participant2Group.size() <= 100)) &&
+             data.lastMessage is string &&
+             data.lastMessage.size() <= 500 &&
+             data.lastSenderId is string &&
+             data.lastSenderId.size() <= 128 &&
+             data.lastMessageAt is timestamp &&
+             data.lastMessageAt <= request.time &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data) {
+      return data.chatId is string &&
+             isValidId(data.chatId) &&
+             data.participantIds is list &&
+             data.participantIds.size() == 2 &&
+             data.participantIds[0] is string &&
+             data.participantIds[1] is string &&
+             data.senderId is string &&
+             data.senderId.size() >= 1 &&
+             data.senderId.size() <= 128 &&
+             data.senderName is string &&
+             data.senderName.size() >= 1 &&
+             data.senderName.size() <= 60 &&
+             data.text is string &&
+             data.text.size() >= 1 &&
+             data.text.size() <= 1000 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'role', 'bio',
+                         'favoriteSongIds', 'favoriteDramaIds',
+                         'followedArtistIds', 'followedGroupIds', 'interestedEventIds',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'role', 'bio', 'photoUrl',
+                         'favoriteSongIds', 'favoriteDramaIds',
+                         'followedArtistIds', 'followedGroupIds', 'interestedEventIds',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'role', 'bio', 'photoUrl',
+                         'favoriteSongIds', 'favoriteDramaIds',
+                         'followedArtistIds', 'followedGroupIds', 'interestedEventIds',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /communityPosts/{postId} {
+      allow get: if isSignedIn() &&
+                    isValidId(postId) &&
+                    (existing().visibility == 'PUBLIC' || existing().authorId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.visibility == 'PUBLIC' || resource.data.authorId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'authorId', 'authorName', 'authorRole', 'category', 'content',
+                         'visibility', 'likedByUids', 'likeCount', 'commentCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'authorId', 'authorName', 'authorRole', 'category', 'content',
+                         'relatedTag', 'visibility', 'likedByUids', 'likeCount', 'commentCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().likedByUids.size() == 0 &&
+                       incoming().likeCount == 0 &&
+                       incoming().commentCount == 0 &&
+                       incoming().createdAt <= request.time &&
+                       isValidCommunityPost(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isValidCommunityPost(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (existing().authorId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['content', 'category', 'relatedTag', 'updatedAt'])) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['likedByUids', 'likeCount', 'updatedAt']) &&
+                          incoming().likedByUids.size() <= existing().likedByUids.size() + 1 &&
+                          existing().likedByUids.size() <= incoming().likedByUids.size() + 1) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['commentCount', 'updatedAt']) &&
+                          incoming().commentCount == existing().commentCount + 1)
+                       );
+
+      allow delete: if isSignedIn() && isValidId(postId) && existing().authorId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn() &&
+                      isValidId(postId) &&
+                      isValidId(commentId) &&
+                      (existing().visibility == 'PUBLIC' || existing().authorId == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       (resource.data.visibility == 'PUBLIC' || resource.data.authorId == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(postId) &&
+                         isValidId(commentId) &&
+                         incoming().authorId == request.auth.uid &&
+                         incoming().postId == postId &&
+                         incoming().keys().hasAll([
+                           'postId', 'authorId', 'authorName', 'text', 'visibility', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'postId', 'authorId', 'authorName', 'text', 'visibility', 'createdAt'
+                         ]) &&
+                         isValidPostComment(incoming()) &&
+                         exists(/databases/$(database)/documents/communityPosts/$(postId));
+
+        allow delete: if isSignedIn() &&
+                         isValidId(postId) &&
+                         isValidId(commentId) &&
+                         existing().authorId == request.auth.uid;
+      }
+    }
+
+    match /dramaGroups/{groupId} {
+      allow get: if isSignedIn() &&
+                    isValidId(groupId) &&
+                    (existing().visibility == 'PUBLIC' || existing().ownerId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.visibility == 'PUBLIC' || resource.data.ownerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(groupId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'visibility', 'groupName', 'province', 'description',
+                         'artistCount', 'directorName', 'directorPhone',
+                         'bookingContactName', 'bookingContactPhone',
+                         'pastPerformances', 'upcomingLocations', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'visibility', 'groupName', 'province', 'bannerPhoto', 'description',
+                         'artistCount', 'directorName', 'directorPhone', 'directorPhoto',
+                         'bookingContactName', 'bookingContactPhone',
+                         'pastPerformances', 'upcomingLocations',
+                         'whatsappLink', 'youtubeLink', 'tiktokLink', 'facebookLink',
+                         'nextShowTown', 'nextShowVillage', 'nextShowDate', 'nextShowTime', 'nextShowUpdatedAt',
+                         'ratingTotal', 'ratingCount', 'ratingAverage',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt <= request.time &&
+                       isValidDramaGroup(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(groupId) &&
+                       isValidDramaGroup(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (existing().ownerId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'groupName', 'province', 'bannerPhoto', 'description',
+                            'artistCount', 'directorName', 'directorPhone', 'directorPhoto',
+                            'bookingContactName', 'bookingContactPhone',
+                            'pastPerformances', 'upcomingLocations',
+                            'whatsappLink', 'youtubeLink', 'tiktokLink', 'facebookLink',
+                            'nextShowTown', 'nextShowVillage', 'nextShowDate', 'nextShowTime', 'nextShowUpdatedAt',
+                            'updatedAt'
+                          ])) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'ratingTotal', 'ratingCount', 'ratingAverage', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() && isValidId(groupId) && existing().ownerId == request.auth.uid;
+
+      match /artists/{artistId} {
+        allow get: if isSignedIn() &&
+                      isValidId(groupId) &&
+                      isValidId(artistId) &&
+                      (existing().visibility == 'PUBLIC' || existing().ownerId == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       (resource.data.visibility == 'PUBLIC' || resource.data.ownerId == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(groupId) &&
+                         isValidId(artistId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().groupId == groupId &&
+                         incoming().keys().hasAll([
+                           'groupId', 'ownerId', 'visibility', 'name', 'roleCategory', 'roleTitle', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'groupId', 'ownerId', 'visibility', 'name', 'roleCategory', 'roleTitle', 'photoUrl', 'createdAt'
+                         ]) &&
+                         isValidGroupArtist(incoming()) &&
+                         get(/databases/$(database)/documents/dramaGroups/$(groupId)).data.ownerId == request.auth.uid;
+
+        allow delete: if isSignedIn() &&
+                         isValidId(groupId) &&
+                         isValidId(artistId) &&
+                         existing().ownerId == request.auth.uid;
+      }
+
+      match /mediaItems/{mediaId} {
+        allow get: if isSignedIn() &&
+                      isValidId(groupId) &&
+                      isValidId(mediaId) &&
+                      (existing().visibility == 'PUBLIC' || existing().ownerId == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       (resource.data.visibility == 'PUBLIC' || resource.data.ownerId == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(groupId) &&
+                         isValidId(mediaId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().groupId == groupId &&
+                         incoming().keys().hasAll([
+                           'groupId', 'ownerId', 'visibility', 'category', 'title', 'mediaUrl', 'sourcePlatform', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'groupId', 'groupName', 'ownerId', 'visibility', 'category', 'title',
+                           'mediaUrl', 'sourcePlatform', 'chunkCount', 'mimeType', 'createdAt'
+                         ]) &&
+                         isValidGroupMedia(incoming()) &&
+                         get(/databases/$(database)/documents/dramaGroups/$(groupId)).data.ownerId == request.auth.uid;
+
+        allow delete: if isSignedIn() &&
+                         isValidId(groupId) &&
+                         isValidId(mediaId) &&
+                         existing().ownerId == request.auth.uid;
+
+        match /chunks/{chunkId} {
+          allow get: if isSignedIn() &&
+                        isValidId(groupId) &&
+                        isValidId(mediaId) &&
+                        isValidId(chunkId) &&
+                        (existing().visibility == 'PUBLIC' || existing().ownerId == request.auth.uid);
+
+          allow list: if isSignedIn() &&
+                         (resource.data.visibility == 'PUBLIC' || resource.data.ownerId == request.auth.uid);
+
+          allow create: if isSignedIn() &&
+                           isValidId(groupId) &&
+                           isValidId(mediaId) &&
+                           isValidId(chunkId) &&
+                           incoming().ownerId == request.auth.uid &&
+                           incoming().keys().hasAll([
+                             'parentId', 'ownerId', 'visibility', 'chunkIndex', 'dataChunk', 'createdAt'
+                           ]) &&
+                           incoming().keys().hasOnly([
+                             'parentId', 'ownerId', 'visibility', 'chunkIndex', 'dataChunk', 'createdAt'
+                           ]) &&
+                           isValidMediaChunk(incoming(), mediaId) &&
+                           get(/databases/$(database)/documents/dramaGroups/$(groupId)).data.ownerId == request.auth.uid;
+
+          allow delete: if isSignedIn() &&
+                           isValidId(groupId) &&
+                           isValidId(mediaId) &&
+                           isValidId(chunkId) &&
+                           existing().ownerId == request.auth.uid;
+        }
+      }
+
+      match /reviews/{reviewId} {
+        allow get: if isSignedIn() &&
+                      isValidId(groupId) &&
+                      isValidId(reviewId) &&
+                      (existing().visibility == 'PUBLIC' || existing().authorId == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       (resource.data.visibility == 'PUBLIC' || resource.data.authorId == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(groupId) &&
+                         isValidId(reviewId) &&
+                         reviewId == request.auth.uid &&
+                         incoming().authorId == request.auth.uid &&
+                         incoming().targetType == 'DRAMA_GROUP' &&
+                         incoming().targetId == groupId &&
+                         incoming().keys().hasAll([
+                           'targetType', 'targetId', 'authorId', 'authorName',
+                           'rating', 'comment', 'visibility', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'targetType', 'targetId', 'authorId', 'authorName',
+                           'rating', 'comment', 'visibility', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidEntityReview(incoming()) &&
+                         exists(/databases/$(database)/documents/dramaGroups/$(groupId));
+
+        allow update: if isSignedIn() &&
+                         isValidId(groupId) &&
+                         isValidId(reviewId) &&
+                         existing().authorId == request.auth.uid &&
+                         incoming().authorId == existing().authorId &&
+                         incoming().targetType == existing().targetType &&
+                         incoming().targetId == existing().targetId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidEntityReview(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'authorName', 'rating', 'comment', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() &&
+                         isValidId(groupId) &&
+                         isValidId(reviewId) &&
+                         existing().authorId == request.auth.uid;
+      }
+    }
+
+    match /artists/{artistId} {
+      allow get: if isSignedIn() &&
+                    isValidId(artistId) &&
+                    (existing().visibility == 'PUBLIC' || existing().ownerId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.visibility == 'PUBLIC' || resource.data.ownerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(artistId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().ratingTotal == 0 &&
+                       incoming().ratingCount == 0 &&
+                       incoming().ratingAverage == 0 &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'visibility', 'name', 'artistType', 'roleTitle',
+                         'district', 'contactPhone', 'bio',
+                         'ratingTotal', 'ratingCount', 'ratingAverage', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'visibility', 'name', 'artistType', 'roleTitle',
+                         'district', 'contactPhone', 'bio', 'photoUrl',
+                         'whatsappLink', 'youtubeLink', 'tiktokLink', 'facebookLink',
+                         'ratingTotal', 'ratingCount', 'ratingAverage', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt <= request.time &&
+                       isValidCloudArtist(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(artistId) &&
+                       isValidCloudArtist(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (existing().ownerId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'name', 'artistType', 'roleTitle', 'district', 'contactPhone',
+                            'bio', 'photoUrl', 'whatsappLink', 'youtubeLink', 'tiktokLink', 'facebookLink',
+                            'updatedAt'
+                          ])) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'ratingTotal', 'ratingCount', 'ratingAverage', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() && isValidId(artistId) && existing().ownerId == request.auth.uid;
+
+      match /mediaItems/{mediaId} {
+        allow get: if isSignedIn() &&
+                      isValidId(artistId) &&
+                      isValidId(mediaId) &&
+                      (existing().visibility == 'PUBLIC' || existing().ownerId == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       (resource.data.visibility == 'PUBLIC' || resource.data.ownerId == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(artistId) &&
+                         isValidId(mediaId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().artistId == artistId &&
+                         incoming().keys().hasAll([
+                           'artistId', 'ownerId', 'visibility', 'mediaType',
+                           'title', 'mediaUrl', 'sourcePlatform', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'artistId', 'ownerId', 'visibility', 'mediaType',
+                           'title', 'mediaUrl', 'sourcePlatform', 'createdAt'
+                         ]) &&
+                         isValidArtistMedia(incoming()) &&
+                         get(/databases/$(database)/documents/artists/$(artistId)).data.ownerId == request.auth.uid;
+
+        allow delete: if isSignedIn() &&
+                         isValidId(artistId) &&
+                         isValidId(mediaId) &&
+                         existing().ownerId == request.auth.uid;
+      }
+
+      match /reviews/{reviewId} {
+        allow get: if isSignedIn() &&
+                      isValidId(artistId) &&
+                      isValidId(reviewId) &&
+                      (existing().visibility == 'PUBLIC' || existing().authorId == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       (resource.data.visibility == 'PUBLIC' || resource.data.authorId == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(artistId) &&
+                         isValidId(reviewId) &&
+                         reviewId == request.auth.uid &&
+                         incoming().authorId == request.auth.uid &&
+                         incoming().targetType == 'ARTIST' &&
+                         incoming().targetId == artistId &&
+                         incoming().keys().hasAll([
+                           'targetType', 'targetId', 'authorId', 'authorName',
+                           'rating', 'comment', 'visibility', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'targetType', 'targetId', 'authorId', 'authorName',
+                           'rating', 'comment', 'visibility', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidEntityReview(incoming()) &&
+                         exists(/databases/$(database)/documents/artists/$(artistId));
+
+        allow update: if isSignedIn() &&
+                         isValidId(artistId) &&
+                         isValidId(reviewId) &&
+                         existing().authorId == request.auth.uid &&
+                         incoming().authorId == existing().authorId &&
+                         incoming().targetType == existing().targetType &&
+                         incoming().targetId == existing().targetId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidEntityReview(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'authorName', 'rating', 'comment', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() &&
+                         isValidId(artistId) &&
+                         isValidId(reviewId) &&
+                         existing().authorId == request.auth.uid;
+      }
+    }
+
+    match /catalogReviews/{reviewId} {
+      allow get: if isSignedIn() &&
+                    isValidId(reviewId) &&
+                    (existing().visibility == 'PUBLIC' || existing().authorId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.visibility == 'PUBLIC' || resource.data.authorId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(reviewId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'targetType', 'targetId', 'authorId', 'authorName',
+                         'rating', 'comment', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'targetType', 'targetId', 'authorId', 'authorName',
+                         'rating', 'comment', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidEntityReview(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(reviewId) &&
+                       existing().authorId == request.auth.uid &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().targetType == existing().targetType &&
+                       incoming().targetId == existing().targetId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidEntityReview(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'authorName', 'rating', 'comment', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(reviewId) &&
+                       existing().authorId == request.auth.uid;
+    }
+
+    match /dramaGroupFeed/{mediaId} {
+      allow get: if isSignedIn() &&
+                    isValidId(mediaId) &&
+                    (existing().visibility == 'PUBLIC' || existing().ownerId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.visibility == 'PUBLIC' || resource.data.ownerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(mediaId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'groupId', 'groupName', 'ownerId', 'visibility', 'category', 'title',
+                         'mediaUrl', 'sourcePlatform', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'groupId', 'groupName', 'ownerId', 'visibility', 'category', 'title',
+                         'mediaUrl', 'sourcePlatform', 'chunkCount', 'mimeType', 'createdAt'
+                       ]) &&
+                       incoming().groupName is string &&
+                       incoming().groupName.size() >= 1 &&
+                       incoming().groupName.size() <= 100 &&
+                       isValidGroupMedia(incoming()) &&
+                       get(/databases/$(database)/documents/dramaGroups/$(incoming().groupId)).data.ownerId == request.auth.uid;
+
+      allow delete: if isSignedIn() &&
+                       isValidId(mediaId) &&
+                       existing().ownerId == request.auth.uid;
+    }
+
+    match /soundProviders/{providerId} {
+      allow get: if isSignedIn() &&
+                    isValidId(providerId) &&
+                    (existing().visibility == 'PUBLIC' || existing().ownerId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.visibility == 'PUBLIC' || resource.data.ownerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(providerId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().ratingTotal == 0 &&
+                       incoming().ratingCount == 0 &&
+                       incoming().ratingAverage == 0 &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'visibility', 'companyName', 'province', 'equipmentTypes',
+                         'equipmentDetails', 'transportFee', 'dailyRate', 'contactPhone',
+                         'ratingTotal', 'ratingCount', 'ratingAverage', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'visibility', 'companyName', 'province', 'bannerPhoto',
+                         'equipmentTypes', 'equipmentDetails', 'transportFee', 'dailyRate', 'contactPhone',
+                         'whatsappLink', 'youtubeLink', 'tiktokLink', 'facebookLink',
+                         'ratingTotal', 'ratingCount', 'ratingAverage', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt <= request.time &&
+                       isValidSoundProvider(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(providerId) &&
+                       isValidSoundProvider(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (existing().ownerId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'companyName', 'province', 'bannerPhoto', 'equipmentTypes',
+                            'equipmentDetails', 'transportFee', 'dailyRate', 'contactPhone',
+                            'whatsappLink', 'youtubeLink', 'tiktokLink', 'facebookLink',
+                            'updatedAt'
+                          ])) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'ratingTotal', 'ratingCount', 'ratingAverage', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() && isValidId(providerId) && existing().ownerId == request.auth.uid;
+
+      match /photos/{photoId} {
+        allow get: if isSignedIn() &&
+                      isValidId(providerId) &&
+                      isValidId(photoId) &&
+                      (existing().visibility == 'PUBLIC' || existing().ownerId == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       (resource.data.visibility == 'PUBLIC' || resource.data.ownerId == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(providerId) &&
+                         isValidId(photoId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().providerId == providerId &&
+                         incoming().keys().hasAll([
+                           'providerId', 'ownerId', 'visibility', 'title', 'photoUrl', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'providerId', 'ownerId', 'visibility', 'title', 'photoUrl', 'createdAt'
+                         ]) &&
+                         isValidSoundEquipmentPhoto(incoming()) &&
+                         get(/databases/$(database)/documents/soundProviders/$(providerId)).data.ownerId == request.auth.uid;
+
+        allow delete: if isSignedIn() &&
+                         isValidId(providerId) &&
+                         isValidId(photoId) &&
+                         existing().ownerId == request.auth.uid;
+      }
+
+      match /reviews/{reviewId} {
+        allow get: if isSignedIn() &&
+                      isValidId(providerId) &&
+                      isValidId(reviewId) &&
+                      (existing().visibility == 'PUBLIC' || existing().authorId == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       (resource.data.visibility == 'PUBLIC' || resource.data.authorId == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(providerId) &&
+                         isValidId(reviewId) &&
+                         reviewId == request.auth.uid &&
+                         incoming().authorId == request.auth.uid &&
+                         incoming().targetType == 'SOUND_PROVIDER' &&
+                         incoming().targetId == providerId &&
+                         incoming().keys().hasAll([
+                           'targetType', 'targetId', 'authorId', 'authorName',
+                           'rating', 'comment', 'visibility', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'targetType', 'targetId', 'authorId', 'authorName',
+                           'rating', 'comment', 'visibility', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidEntityReview(incoming()) &&
+                         exists(/databases/$(database)/documents/soundProviders/$(providerId));
+
+        allow update: if isSignedIn() &&
+                         isValidId(providerId) &&
+                         isValidId(reviewId) &&
+                         existing().authorId == request.auth.uid &&
+                         incoming().authorId == existing().authorId &&
+                         incoming().targetType == existing().targetType &&
+                         incoming().targetId == existing().targetId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidEntityReview(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'authorName', 'rating', 'comment', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() &&
+                         isValidId(providerId) &&
+                         isValidId(reviewId) &&
+                         existing().authorId == request.auth.uid;
+      }
+    }
+
+    match /mediaShowcase/{itemId} {
+      allow get: if isSignedIn() &&
+                    isValidId(itemId) &&
+                    (existing().visibility == 'PUBLIC' || existing().authorId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.visibility == 'PUBLIC' || resource.data.authorId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(itemId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'authorId', 'authorName', 'visibility', 'mediaType',
+                         'title', 'description', 'durationSeconds', 'previewData',
+                         'chunkCount', 'mimeType', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'authorId', 'authorName', 'authorPhotoUrl', 'authorGroupName',
+                         'visibility', 'mediaType',
+                         'title', 'description', 'durationSeconds', 'previewData',
+                         'chunkCount', 'mimeType', 'localFileSizeBytes',
+                         'likedByUids', 'likeCount', 'commentCount', 'createdAt'
+                       ]) &&
+                       (!('likedByUids' in incoming()) || incoming().likedByUids.size() == 0) &&
+                       (!('likeCount' in incoming()) || incoming().likeCount == 0) &&
+                       (!('commentCount' in incoming()) || incoming().commentCount == 0) &&
+                       isValidShowcaseMediaItem(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(itemId) &&
+                       existing().visibility == 'PUBLIC' &&
+                       isValidShowcaseMediaItem(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['likedByUids', 'likeCount']) &&
+                          incoming().likedByUids.size() <= existing().get('likedByUids', []).size() + 1 &&
+                          existing().get('likedByUids', []).size() <= incoming().likedByUids.size() + 1) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['commentCount']) &&
+                          incoming().commentCount == existing().get('commentCount', 0) + 1)
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(itemId) &&
+                       existing().authorId == request.auth.uid;
+
+      match /chunks/{chunkId} {
+        allow get: if isSignedIn() &&
+                      isValidId(itemId) &&
+                      isValidId(chunkId) &&
+                      (existing().visibility == 'PUBLIC' || existing().ownerId == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       (resource.data.visibility == 'PUBLIC' || resource.data.ownerId == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(itemId) &&
+                         isValidId(chunkId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'parentId', 'ownerId', 'visibility', 'chunkIndex', 'dataChunk', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'parentId', 'ownerId', 'visibility', 'chunkIndex', 'dataChunk', 'createdAt'
+                         ]) &&
+                         isValidMediaChunk(incoming(), itemId) &&
+                         get(/databases/$(database)/documents/mediaShowcase/$(itemId)).data.authorId == request.auth.uid;
+
+        allow delete: if isSignedIn() &&
+                         isValidId(itemId) &&
+                         isValidId(chunkId) &&
+                         existing().ownerId == request.auth.uid;
+      }
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn() &&
+                      isValidId(itemId) &&
+                      isValidId(commentId) &&
+                      (existing().visibility == 'PUBLIC' || existing().authorId == request.auth.uid);
+
+        allow list: if isSignedIn() &&
+                       (resource.data.visibility == 'PUBLIC' || resource.data.authorId == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(itemId) &&
+                         isValidId(commentId) &&
+                         incoming().authorId == request.auth.uid &&
+                         incoming().mediaId == itemId &&
+                         incoming().keys().hasAll([
+                           'mediaId', 'authorId', 'authorName', 'text', 'visibility', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'mediaId', 'authorId', 'authorName', 'text', 'visibility', 'createdAt'
+                         ]) &&
+                         isValidShowcaseComment(incoming()) &&
+                         exists(/databases/$(database)/documents/mediaShowcase/$(itemId));
+
+        allow delete: if isSignedIn() &&
+                         isValidId(itemId) &&
+                         isValidId(commentId) &&
+                         existing().authorId == request.auth.uid;
+      }
+    }
+
+    match /publicUsers/{userId} {
+      allow get: if isSignedIn() &&
+                    isValidId(userId) &&
+                    (existing().visibility == 'PUBLIC' || request.auth.uid == userId);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.visibility == 'PUBLIC' || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'role', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'role', 'photoUrl', 'groupName', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt <= request.time &&
+                       isValidPublicUser(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidPublicUser(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'role', 'photoUrl', 'groupName', 'updatedAt'
+                       ]);
+    }
+
+    match /chats/{chatId} {
+      allow get: if isSignedIn() &&
+                    isValidId(chatId) &&
+                    request.auth.uid in existing().participantIds;
+
+      allow list: if isSignedIn() &&
+                     request.auth.uid in resource.data.participantIds;
+
+      allow create: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       request.auth.uid in incoming().participantIds &&
+                       incoming().keys().hasAll([
+                         'participantIds', 'participant1Id', 'participant1Name',
+                         'participant2Id', 'participant2Name',
+                         'lastMessage', 'lastSenderId', 'lastMessageAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'participantIds', 'participant1Id', 'participant1Name', 'participant1Photo', 'participant1Group',
+                         'participant2Id', 'participant2Name', 'participant2Photo', 'participant2Group',
+                         'lastMessage', 'lastSenderId', 'lastMessageAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt <= request.time &&
+                       (incoming().lastSenderId == '' || incoming().lastSenderId == request.auth.uid) &&
+                       isValidChatConversation(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       request.auth.uid in existing().participantIds &&
+                       incoming().participantIds == existing().participantIds &&
+                       incoming().participant1Id == existing().participant1Id &&
+                       incoming().participant2Id == existing().participant2Id &&
+                       incoming().createdAt == existing().createdAt &&
+                       (incoming().lastSenderId == '' || incoming().lastSenderId == request.auth.uid) &&
+                       isValidChatConversation(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'participant1Name', 'participant1Photo', 'participant1Group',
+                         'participant2Name', 'participant2Photo', 'participant2Group',
+                         'lastMessage', 'lastSenderId', 'lastMessageAt', 'updatedAt'
+                       ]);
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() &&
+                      isValidId(chatId) &&
+                      isValidId(messageId) &&
+                      request.auth.uid in existing().participantIds;
+
+        allow list: if isSignedIn() &&
+                       request.auth.uid in resource.data.participantIds;
+
+        allow create: if isSignedIn() &&
+                         isValidId(chatId) &&
+                         isValidId(messageId) &&
+                         incoming().chatId == chatId &&
+                         incoming().senderId == request.auth.uid &&
+                         request.auth.uid in incoming().participantIds &&
+                         incoming().keys().hasAll([
+                           'chatId', 'participantIds', 'senderId', 'senderName', 'text', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'chatId', 'participantIds', 'senderId', 'senderName', 'text', 'createdAt'
+                         ]) &&
+                         isValidChatMessage(incoming()) &&
+                         exists(/databases/$(database)/documents/chats/$(chatId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds &&
+                         incoming().participantIds == get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds;
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "JAHUTA",
+  "description": "Digital cultural platform for preserving and experiencing Sri Lankan traditional Jahuta Geetha Natya Kala.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
